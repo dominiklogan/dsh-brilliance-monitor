@@ -1,0 +1,51 @@
+{
+  "name": "dsh-brilliance-monitor",
+  "version": "1.0.0",
+  "private": false,
+  "type": "module",
+  "description": "Real-time Brilliance / Radiance GPU & LLM telemetry monitor embedded inside DeepSeek Harness (draggable floating pill + expandable dashboard).",
+  "license": "MIT",
+  "author": "dominiklogan",
+  "homepage": "https://github.com/dominiklogan/dsh-brilliance-monitor#readme",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/dominiklogan/dsh-brilliance-monitor.git"
+  },
+  "bugs": {
+    "url": "https://github.com/dominiklogan/dsh-brilliance-monitor/issues"
+  },
+  "keywords": [
+    "dsh",
+    "dsh-plugin",
+    "deepseek-harness",
+    "brilliance",
+    "radiance",
+    "monitor",
+    "gpu",
+    "telemetry"
+  ],
+  "main": "./index.js",
+  "exports": {
+    ".": "./index.js",
+    "./client": "./client.js",
+    "./package.json": "./package.json"
+  },
+  "dsh": {
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    },
+    "client": {
+      "platform": "web",
+      "immediately": true
+    }
+  },
+  "files": [
+    "index.js",
+    "client.js",
+    "cordis.patch.yml",
+    "package.json",
+    "README.md",
+    "README.zh-CN.md",
+    "LICENSE"
+  ]
+}
