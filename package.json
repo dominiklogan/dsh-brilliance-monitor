@@ -1,6 +1,6 @@
 {
   "name": "dsh-brilliance-monitor",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "private": false,
   "type": "module",
   "description": "Real-time Brilliance / Radiance GPU & LLM telemetry monitor embedded inside DeepSeek Harness (draggable floating pill + expandable dashboard).",

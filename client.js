@@ -480,6 +480,19 @@ window.__ModuleLoader__.load({
       );
     }
 
+    function clampPos(p, width, height) {
+      const vw = (typeof window !== 'undefined' && window.innerWidth) || 1000;
+      const vh = (typeof window !== 'undefined' && window.innerHeight) || 700;
+      const w = Math.min(width || 300, Math.max(120, vw - 16));
+      const ht = height || 36;
+      const maxRight = Math.max(8, vw - w - 8);
+      const maxBottom = Math.max(8, vh - ht - 44);
+      return {
+        right: Math.max(8, Math.min(maxRight, Number(p && p.right) || 20)),
+        bottom: Math.max(8, Math.min(maxBottom, Number(p && p.bottom) || 72)),
+      };
+    }
+
     function MonitorOverlay() {
       const [open, setOpen] = useState(false);
       const [dark, setDark] = useState(false);
@@ -496,13 +509,14 @@ window.__ModuleLoader__.load({
           const raw = localStorage.getItem(STORAGE_POS);
           if (raw) {
             const p = JSON.parse(raw);
-            if (typeof p.right === 'number' && typeof p.bottom === 'number') return p;
+            if (typeof p.right === 'number' && typeof p.bottom === 'number') return clampPos(p);
           }
         } catch {
           // ignore
         }
-        return { right: 20, bottom: 72 };
+        return clampPos({ right: 20, bottom: 72 });
       });
+      const pillRef = useRef(null);
       const dragRef = useRef({ active: false, moved: false, startX: 0, startY: 0, origRight: 20, origBottom: 72 });
 
       useEffect(() => {
@@ -514,13 +528,35 @@ window.__ModuleLoader__.load({
       }, []);
 
       useEffect(() => {
-        if (!open) return undefined;
         const onKey = (e) => {
-          if (e.key === 'Escape') setOpen(false);
+          if (e.key === 'Escape' && open) {
+            setOpen(false);
+          } else if (e.altKey && !e.ctrlKey && !e.metaKey && (e.key === 'm' || e.key === 'M')) {
+            e.preventDefault();
+            setOpen((v) => !v);
+            setPos((cur) => {
+              const rect = pillRef.current && pillRef.current.getBoundingClientRect();
+              return clampPos(cur, rect ? rect.width : undefined, rect ? rect.height : undefined);
+            });
+          }
         };
         window.addEventListener('keydown', onKey);
         return () => window.removeEventListener('keydown', onKey);
       }, [open]);
+
+      useEffect(() => {
+        const clampToViewport = () => {
+          const rect = pillRef.current && pillRef.current.getBoundingClientRect();
+          setPos((cur) => {
+            const next = clampPos(cur, rect ? rect.width : undefined, rect ? rect.height : undefined);
+            if (next.right === cur.right && next.bottom === cur.bottom) return cur;
+            return next;
+          });
+        };
+        clampToViewport();
+        window.addEventListener('resize', clampToViewport);
+        return () => window.removeEventListener('resize', clampToViewport);
+      }, [Boolean(data && data.online)]);
 
       useEffect(() => {
         let cancelled = false;
@@ -557,12 +593,12 @@ window.__ModuleLoader__.load({
           const dx = e.clientX - st.startX;
           const dy = e.clientY - st.startY;
           if (Math.abs(dx) > 4 || Math.abs(dy) > 4) st.moved = true;
-          const maxRight = Math.max(12, window.innerWidth - 260);
-          const maxBottom = Math.max(12, window.innerHeight - 48);
-          const next = {
-            right: Math.max(8, Math.min(maxRight, st.origRight - dx)),
-            bottom: Math.max(8, Math.min(maxBottom, st.origBottom - dy)),
-          };
+          const rect = pillRef.current && pillRef.current.getBoundingClientRect();
+          const next = clampPos(
+            { right: st.origRight - dx, bottom: st.origBottom - dy },
+            rect ? rect.width : undefined,
+            rect ? rect.height : undefined,
+          );
           setPos(next);
         };
         const onUp = () => {
@@ -637,12 +673,20 @@ window.__ModuleLoader__.load({
             h('span', { key: 'cpu', className: 'dshbm-mono' }, `CPU ${data && data.host ? data.host.cpu_pct : 0}%`),
           ];
 
+      const resetPos = () => {
+        const rect = pillRef.current && pillRef.current.getBoundingClientRect();
+        const next = clampPos({ right: 20, bottom: 72 }, rect ? rect.width : undefined, rect ? rect.height : undefined);
+        setPos(next);
+        try { localStorage.setItem(STORAGE_POS, JSON.stringify(next)); } catch { /* ignore */ }
+      };
+
       const pill = h(
         'div',
         {
+          ref: pillRef,
           className: 'dshbm-pill',
           style: { right: `${pos.right}px`, bottom: `${pos.bottom}px` },
-          title: '拖拽移动位置；点击打开/收起 Brilliance 实时监控面板',
+          title: '拖拽移动位置；点击或按 Alt+M 打开/收起 Brilliance 实时监控面板',
           onPointerDown: onPillDown,
         },
         pillBody,
@@ -705,6 +749,7 @@ window.__ModuleLoader__.load({
                     `${ms / 1000}s`,
                   ),
                 ),
+                h('button', { type: 'button', className: 'dshbm-btn', onClick: resetPos, title: '将悬浮条重置到右下角' }, '重置位置'),
                 h('button', { type: 'button', className: 'dshbm-close', onClick: () => setOpen(false), title: '关闭 (Esc)' }, '×'),
               ),
             ),
